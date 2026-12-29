@@ -1,0 +1,10 @@
+Offline OCR components, distributed under the Apache License 2.0
+
+Tesseract4Android 4.9.0
+https://github.com/adaptech-cz/Tesseract4Android/releases/tag/4.9.0
+
+Arabic recognition model
+https://github.com/tesseract-ocr/tessdata_best/tree/4.1.0
+
+English, French, Hindi, Russian and Spanish recognition models
+https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0

@@ -1,0 +1,9 @@
+<resources>
+    <color name="brand_ink">#102A27</color>
+    <style name="SmartCardBase" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/brand_ink</item>
+    </style>
+    <style name="Theme.SmartCardAI" parent="SmartCardBase" />
+</resources>

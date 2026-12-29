@@ -1,0 +1,29 @@
+name: Android checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify build inputs
+        run: |
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          sha256sum -c tools/ocr-inputs.sha256
+      - name: Test, lint and assemble
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleDebug assembleRelease bundleRelease
+      - name: Check Android packages
+        shell: pwsh
+        run: ./tools/check-release.ps1 -Sdk $env:ANDROID_HOME

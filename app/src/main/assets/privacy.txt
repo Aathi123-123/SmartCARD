@@ -1,0 +1,21 @@
+SmartCard AI privacy policy
+
+Version 1.1.0
+Changes will be announced in project release notes and reflected in this policy.
+
+Who operates the app
+The maintainer who distributed your build is responsible for that distribution. Contact them privately for privacy requests. Do not post personal details or card images in public issues. No SmartCard account is required.
+
+Cards and photos
+With camera permission or a photo you choose, SmartCard reads text on your device using Google ML Kit and Tesseract. It processes card images, names, jobs, organizations, contact details, addresses and other visible text. Saved photos, recognized text, notes, categories and follow-ups stay in app-private storage. The app has no direct Internet permission and does not upload cards to a publisher server, sell data or display ads.
+
+Optional features
+If you enable automatic location tags, SmartCard uses Android approximate location for new photos or available photo coordinates for selected gallery images. Android location and place-name services may send coordinates to their providers under their own policies. You can disable tags in Settings, revoke permission in Android, or edit or remove a saved location.
+
+Notifications are optional and use a generic reminder. The app lock uses Android secure storage for its PIN. If enabled, Android verifies your biometrics and returns the result. SmartCard does not receive your fingerprint or face template. The lock controls app access and does not separately encrypt the card database.
+
+Sharing
+Opening a phone, email, messaging, map or website action sends the relevant details to the app you choose. CSV and vCard files contain readable contact information and may include notes. Only share with trusted recipients. External apps and services have their own privacy policies.
+
+Retention and control
+Cards remain until you delete them individually, delete all saved cards in Settings, or clear app storage. Temporary scan and export files are eligible for cleanup after one day on a later app launch. Uninstalling removes app-private data. Original gallery photos and copies already shared with others are outside SmartCard's control. You can review and correct recognized details before saving and edit saved records afterwards.

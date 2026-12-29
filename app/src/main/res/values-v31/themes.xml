@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.SmartCardAI" parent="SmartCardBase">
+        <item name="android:windowSplashScreenBackground">@color/brand_ink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

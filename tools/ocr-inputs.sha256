@@ -1,0 +1,7 @@
+bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a  app/libs/tesseract4android-4.9.0.aar
+ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896  app/src/main/assets/tessdata/ara.traineddata
+7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  app/src/main/assets/tessdata/eng.traineddata
+ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca  app/src/main/assets/tessdata/fra.traineddata
+4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825  app/src/main/assets/tessdata/hin.traineddata
+e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225  app/src/main/assets/tessdata/rus.traineddata
+6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464  app/src/main/assets/tessdata/spa.traineddata
