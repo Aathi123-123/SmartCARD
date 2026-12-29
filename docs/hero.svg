@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 410" width="1280" height="410" role="img" aria-labelledby="title desc">
+  <title id="title">SmartCard AI · Business cards, made searchable</title>
+  <desc id="desc">A printed business card framed by the SmartCard scanner, with a check mark for a completed scan.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".45">
+      <stop stop-color="#081c26"/><stop offset=".62" stop-color="#0b3239"/><stop offset="1" stop-color="#0c554f"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#43d7b5" stop-opacity=".42"/><stop offset="1" stop-color="#43d7b5" stop-opacity="0"/></radialGradient>
+    <linearGradient id="paper" x2=".75" y2="1"><stop stop-color="#fffef7"/><stop offset="1" stop-color="#e2f2e9"/></linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.35" fill="#b2ffea" opacity=".22"/></pattern>
+    <clipPath id="panel"><rect width="1280" height="410" rx="28"/></clipPath>
+    <path id="mark" d="M68 32H196Q216 32 216 52V80H96V104L128 152H68Q40 152 40 124V60Q40 32 68 32Z"/>
+  </defs>
+  <g clip-path="url(#panel)" font-family="Arial, Helvetica, sans-serif">
+    <rect width="1280" height="410" fill="url(#bg)"/>
+    <ellipse cx="988" cy="226" rx="436" ry="338" fill="url(#glow)"/>
+    <path d="M730 0H1280V410H590Z" fill="url(#dots)"/>
+    <g fill="none" stroke="#86e9d0" opacity=".16">
+      <circle cx="1024" cy="184" r="254"/><circle cx="1024" cy="184" r="293"/><circle cx="1024" cy="184" r="337"/>
+    </g>
+    <g transform="translate(49 37) scale(.36)">
+      <use href="#mark" fill="#fff"/><use href="#mark" transform="rotate(180 128 128)" fill="#fc794c"/>
+    </g>
+    <text x="151" y="99" font-weight="700" font-size="48" letter-spacing="-2" fill="#fff">SmartCard <tspan fill="#80eaca">AI</tspan></text>
+    <g font-size="73" font-weight="700" letter-spacing="-3">
+      <text x="63" y="211" fill="#fff">Business cards,</text>
+      <text x="63" y="291" fill="#8beda9">made searchable.</text>
+    </g>
+    <text x="67" y="355" fill="#cce8e4" font-size="25">Android 7.0+   ·   Six languages   ·   On-device OCR</text>
+    <g transform="translate(784 88) rotate(-8 198 116)">
+      <rect width="396" height="238" y="17" rx="17" fill="#05202a" opacity=".28"/>
+      <rect width="396" height="238" rx="17" fill="url(#paper)"/>
+      <g fill="#0e5253">
+        <path d="M28 58 46 25 64 58H54L46 43 38 58Z"/><path d="M48 58 64 32 80 58Z" fill="#ee7448"/>
+        <text x="94" y="54" font-weight="700" font-size="17" letter-spacing="2">HARBOR STUDIO</text>
+        <text x="30" y="119" font-size="35" font-weight="700" letter-spacing="-1">Alex Morgan</text>
+        <text x="31" y="146" font-size="19">Design Director</text>
+        <path d="M31 169H358" stroke="#0e5253" opacity=".25"/>
+        <text x="31" y="206" font-size="18">alex@example.com</text>
+      </g>
+    </g>
+    <path d="M739 113V78Q739 59 758 59H800 M1139 59H1182Q1201 59 1201 78V113 M739 300V336Q739 355 758 355H800 M1139 355H1182Q1201 355 1201 336V300" fill="none" stroke="#a3ffe5" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="1120" cy="316" r="49" fill="#0a3639"/>
+    <circle cx="1120" cy="316" r="41" fill="#87f2ce"/>
+    <path d="m1102 316 12 12 25-27" fill="none" stroke="#083739" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

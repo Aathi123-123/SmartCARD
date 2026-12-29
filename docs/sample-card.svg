@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 670" width="1050" height="670" role="img" aria-labelledby="title">
+  <title id="title">Bilingual sample card for Mohammed Ali, Sales Manager at Al Noor Trading LLC</title>
+  <rect width="1050" height="670" rx="22" fill="#102a31"/>
+  <rect x="60" y="55" width="930" height="560" rx="8" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#112839">
+    <g font-weight="700" fill="#006656" font-size="40">
+      <text x="108" y="165">Al Noor Trading LLC</text>
+      <text x="942" y="165" font-size="46" direction="rtl" lang="ar">شركة النور</text>
+    </g>
+    <g font-size="49" font-weight="700">
+      <text x="108" y="255">Mohammed Ali</text>
+      <text x="942" y="255" direction="rtl" lang="ar">محمد علي</text>
+    </g>
+    <g font-size="40">
+      <text x="108" y="333">Sales Manager</text>
+      <text x="942" y="333" direction="rtl" lang="ar" font-size="46">مدير المبيعات</text>
+      <path d="M108 390H942" stroke="#006656" stroke-width="3"/>
+      <text x="108" y="471">ali@example.com</text>
+      <text x="108" y="539">+1 202 555 0142</text>
+    </g>
+  </g>
+</svg>
