@@ -42,8 +42,11 @@ class VerifyViewModel(
         private set
 
     private var lastReading: CardEntity? = null
+    var alternateCompany by mutableStateOf("")
+        private set
 
     fun setInitialOcrResult(ocrResult: OcrProcessResult) {
+        alternateCompany = ocrResult.alternateCompany
         photos = listOfNotNull(ocrResult.processedImage.bitmap, ocrResult.backImage?.bitmap)
         saveFailed = false
         _isBlurry.value = ocrResult.processedImage.isBlurry || ocrResult.backImage?.isBlurry == true
@@ -93,7 +96,14 @@ class VerifyViewModel(
     }
 
     fun updateCardField(transform: (CardEntity) -> CardEntity) {
-        _cardState.value = _cardState.value?.let(transform)
+        _cardState.value = _cardState.value?.let { old ->
+            val edited = transform(old)
+            if (old.company == edited.company) edited else {
+                val tags = edited.tags - ("#" + old.company.replace(" ", ""))
+                val newTag = edited.company.filterNot(Char::isWhitespace)
+                edited.copy(tags = if (newTag.isEmpty()) tags else (tags + "#$newTag").distinct())
+            }
+        }
     }
 
     fun checkForDuplicatesAndSave(onSaveCompleted: (Long) -> Unit) {

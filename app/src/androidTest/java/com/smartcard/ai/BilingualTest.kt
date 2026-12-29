@@ -43,8 +43,9 @@ class BilingualTest {
         return bitmap
     }
 
-    private fun checkCard(twoSides: Boolean) = runBlocking {
-        val front = sample(english,if(twoSides) emptyList() else arabic,true)
+    private fun checkCard(twoSides: Boolean, reversed: Boolean = false) = runBlocking {
+        val front = if (reversed) sample(arabic.drop(1) + arabic.first(), english.drop(1) + english.first(), true)
+            else sample(english,if(twoSides) emptyList() else arabic,true)
         val back = if(twoSides) sample(emptyList(),arabic,false) else null
         val result = engine.processCard(front,back,CardLanguage.AUTO)
         val f = result.extractedInfo
@@ -57,5 +58,6 @@ class BilingualTest {
                 }.all { it })
     }
     @Test fun columns() = checkCard(false)
+    @Test fun reversedColumnsWithCompanyLast() = checkCard(false, reversed = true)
     @Test fun frontAndBack() = checkCard(true)
 }

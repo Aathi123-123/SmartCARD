@@ -38,7 +38,9 @@ class InformationExtractor {
         "enterprises", "traders", "agency", "restaurant", "hotel", "cafe", "bistro", "jewellers", "supermarket", "mart",
         "store", "shop", "pvt", "private", "limited", "associates", "consultancy", "exports", "imports", "industries",
         "llp", "bank", "institute", "college", "foundation", "association", "trust", "society", "systems",
-        "engineering", "builders", "developers", "pharmacy", "logistics", "motors", "international", "consultants"
+        "engineering", "builders", "developers", "pharmacy", "logistics", "motors", "international", "consultants",
+        "trading", "contracting", "w.l.l", "fze", "fzco", "spc", "التجارة", "للتجارة", "للمقاولات",
+        "مؤسّسة", "للتقنية", "للخدمات", "للتكنولوجيا", "مصنع", "بنك", "مستشفى", "عيادة"
     )
 
     private val socialPrefixes = listOf(
@@ -71,17 +73,28 @@ class InformationExtractor {
 
     fun extract(rawText: String): ExtractedInformation = extract(rawText, emptyList())
 
+    // RTL OCR can emit the country code last. Preserve digit order inside each group.
+    private val reversedPhone = Regex("""(?<![\d+])(?:\d{2,5} ){2,5}[1-9]\d{0,2}\s*\+$""")
+
+    private fun restorePhoneOrder(line: String): String = reversedPhone.replace(line) { match ->
+        val groups = match.value.dropLast(1).trim().split(' ')
+        if (groups.sumOf { it.length } in 7..15) "+" + groups.asReversed().joinToString(" ")
+        else match.value
+    }
+
     internal fun extract(rawText: String, layout: List<CardLine>): ExtractedInformation {
         if (rawText.isBlank()) {
             return ExtractedInformation()
         }
 
         // Keep offsets relative to the working copy. Never join contacts across rows.
+        val hasArabic = rawText.any { it in '\u0600'..'\u06ff' && it.isLetter() }
         val normalized = java.text.Normalizer.normalize(rawText, java.text.Normalizer.Form.NFKC)
             .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
             .replace(Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069]"), "")
             .lines().joinToString("\n") { line ->
                 line.trim().replace(Regex("""\s+"""), " ")
+                    .let { if (hasArabic && it.endsWith('+')) restorePhoneOrder(it) else it }
                     .replace(Regex(""" *@ *"""), "@")
                     .replace(Regex("""(?i) *\. *(?=(?:com|org|net|in|co|edu|gov|io|ai)\b)"""), ".")
                     .replace(Regex("""(?i)\bwww *\. *"""), "www.")
@@ -160,7 +173,7 @@ class InformationExtractor {
 
         val stripped = StringBuilder(normalized)
         for (range in consumed) for (i in range) stripped[i] = ' '
-        val identity = parseIdentity(stripped.toString(), email, website, addressLines, layout)
+        val identity = readIdentity(stripped.toString(), email, website, addressLines, layout)
         val (name, company, designation, productsOrServices) = identity
         val fullAddress = addressLines.distinctBy { it }.joinToString(", ")
 
@@ -211,14 +224,49 @@ class InformationExtractor {
     private val junk = Regex("""(?i)^(?:e-?mail|tel(?:ephone)?|phone|mobile|mob|cell|fax|whats ?app|web(?:site)?|www|contact(?: us)?|wa|ph|[mtewpf]|tab|caps|shift|ctrl|esc|del|enter|space|qwerty|edit|share|delete|copy|save|cancel|done|back|next|scan to .*|protect[ •\-]+detect[ •\-]+respond|.*(?:% off|discount|special offer|free delivery|venue:|date:|time:).*)$""")
     private fun compact(value: String) = value.lowercase().filter { it.isLetterOrDigit() }
 
+    // Inline translations and alternating rows survive when a photograph has no column gap.
+    // Use both scripts for missing fields, never concatenate two names into one field.
+    private fun readIdentity(text: String, email: String, website: String, addresses: MutableList<String>,
+                             layout: List<CardLine>): Identity {
+        fun arabic(c: Char) = c in '\u0600'..'\u06ff' && c.isLetter()
+        fun latin(c: Char) = c in 'A'..'Z' || c in 'a'..'z'
+        if (!text.any(::arabic) || !text.any(::latin)) return parseIdentity(text,email,website,addresses,layout)
+        val parts = text.lines().map { it.trim() }
+        val paired = parts.count { it.count(::arabic) >= 3 && it.count(::latin) >= 3 } >= 2
+        fun segment(line: String, ar: Boolean): String {
+            val hasArabic = line.any(::arabic)
+            val hasLatin = line.any(::latin)
+            if (hasArabic && hasLatin && paired) {
+                return line.filterNot { if (ar) latin(it) else it in '\u0600'..'\u06ff' }
+                    .trim(' ', '|', '/', '-', ':', '•', ',').replace(Regex(" +"), " ")
+            }
+            return if (ar == (hasArabic && !hasLatin)) line else ""
+        }
+        val english = parts.map { segment(it,false) }.filter { it.any(::latin) }
+        val arabic = parts.map { segment(it,true) }.filter { it.any(::arabic) }
+        if (english.size < 2 || arabic.size < 2) return parseIdentity(text,email,website,addresses,layout)
+        fun boxes(ar: Boolean) = layout.mapNotNull { box ->
+            segment(box.text,ar).takeIf { it.isNotBlank() }?.let { box.copy(text=it) }
+        }
+        val en = parseIdentity(english.joinToString("\n"),email,website,addresses,boxes(false))
+        val ar = parseIdentity(arabic.joinToString("\n"),email,website,addresses,boxes(true))
+        return Identity(en.name.ifBlank { ar.name }, en.company.ifBlank { ar.company },
+            en.title.ifBlank { ar.title }, en.other.ifBlank { ar.other })
+    }
+
     private fun parseIdentity(text: String, email: String, website: String, addresses: MutableList<String>, layout: List<CardLine>): Identity {
         val hosts = listOf(email.substringAfter('@', ""), website.substringAfter("://").substringBefore('/'))
             .map { it.lowercase().removePrefix("www.") }.filter { it !in freeMailDomains }
-            .map { compact(it.substringBefore('.')) }.filter { it.length >= 3 }
+            .flatMap { host ->
+                val labels = host.substringBefore(':').split('.')
+                val index = if (labels.size > 2 && labels[labels.lastIndex-1] in setOf("co","com","org","net","ac")) 3 else 2
+                listOfNotNull(labels.firstOrNull(), labels.getOrNull(labels.size-index))
+            }.map(::compact).filter { it.length >= 3 && it !in setOf("mail","info","contact","sales","support") }
         val local = compact(email.substringBefore('@'))
         fun matchesHost(line: String): Boolean {
             val key = compact(line)
-            return hosts.any { it == key || (it.length >= 4 && key.startsWith(it)) }
+            return hosts.any { it == key || (it.length >= 4 && key.startsWith(it) &&
+                (organization.containsMatchIn(line) || compact(line.substringBefore(' ')) == it)) }
         }
 
         var company = ""
@@ -261,19 +309,22 @@ class InformationExtractor {
         }
 
         fun personal(row: String) = compact(row).let { it.length >= 3 && local.contains(it) }
-        val boxes = layout.associateBy { compact(it.text) }
+        val boxes = layout.sortedBy { it.height }.associateBy { compact(it.text) }
         val heights = layout.map { it.height }.filter { it > 0 }.sorted()
         val body = heights.getOrNull((heights.size - 1) / 2) ?: 1
         val roles = layout.filter { isTitle(it.text) }
         // An oversized heading can span several text rows. Only the closest aligned
         // line above each job title is a candidate for the corresponding person's name.
         val titleNeighbors = roles.mapNotNull { role ->
-            layout.filter { it.above(role) }.maxByOrNull { it.top + it.height }
+            val possibleNames = layout.filter { person.matches(it.text) && !isTitle(it.text) &&
+                !organization.containsMatchIn(it.text) && !matchesHost(it.text) }
+            possibleNames.filter { it.above(role) }.maxByOrNull { it.top + it.height }
+                ?: possibleNames.filter { role.above(it) }.minByOrNull { it.top }
         }.toSet()
         fun aboveTitle(row: String) = boxes[compact(row)] in titleNeighbors
         fun modelScore(row: String): Double {
             val line = boxes[compact(row)] ?: return 0.0
-            return CompanyModel.predict(CompanyModel.features(line, body, if (line in titleNeighbors) roles else emptyList(),
+            return CompanyModel.predict(CompanyModel.features(line, body, roles,
                 matchesHost(row), personal(row), organization.containsMatchIn(row)))
         }
         // Legal endings can wrap to a second row. Never walk back through unrelated rows.
@@ -284,12 +335,13 @@ class InformationExtractor {
             if (previousBox != null && endingBox != null && !previousBox.above(endingBox)) continue
             if (legal.matches(rows[i]) && !isTitle(previous) && !personal(previous) &&
                 (organization.containsMatchIn(previous) || matchesHost(previous) || ' ' !in previous || i == 1)) {
-                rows[i - 1] = previous + " " + rows.removeAt(i)
+                val combined = previous + " " + rows.removeAt(i)
+                rows[i - 1] = combined
             }
         }
         if (company.isBlank()) {
             // Explicit labels take priority. For unlabelled cards, compare all sections.
-            val best = rows.filterNot(::isTitle).mapNotNull { row ->
+            val best = rows.filterNot { isTitle(it) || legal.matches(it) }.mapNotNull { row ->
                 val model = modelScore(row)
                 val evidence = when {
                     matchesHost(row) -> 3.0
@@ -300,7 +352,9 @@ class InformationExtractor {
                     else -> return@mapNotNull null
                 }
                 row to evidence + model
-            }.maxByOrNull { it.second }?.first
+            }.maxWithOrNull(compareBy<Pair<String, Double>> { it.second }
+                .thenBy { boxes[compact(it.first)]?.height ?: 0 }
+                .thenBy { -(boxes[compact(it.first)]?.top ?: 0) })?.first
             if (best != null) {
                 company = best
                 rows.remove(best)
@@ -324,7 +378,8 @@ class InformationExtractor {
         rows.removeAll { it == name || it == designation || it == company }
         if (company.isBlank()) {
             company = rows.firstOrNull { row ->
-                !isTitle(row) && row.length in 2..80 && (row.all { !it.isLowerCase() } ||
+                !isTitle(row) && !legal.matches(row) && !personal(row) && !aboveTitle(row) &&
+                    row.length in 2..80 && ((row.any(Char::isUpperCase) && row.none(Char::isLowerCase)) ||
                     row.split(' ').all { it.firstOrNull()?.isUpperCase() == true } || ' ' !in row)
             }.orEmpty()
         }

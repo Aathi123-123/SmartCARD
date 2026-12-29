@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Aathi123-123/SmartCARD/releases/download/v1.1.0/SmartCard-1.1.0.apk"><img src="docs/download.svg" width="304" alt="Download SmartCard AI 1.1.0 APK for Android"></a>
+  <a href="https://github.com/Aathi123-123/SmartCARD/releases/download/v1.1.1/SmartCard-1.1.1.apk"><img src="docs/download.svg" width="304" alt="Download SmartCard AI 1.1.1 APK for Android"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Aathi123-123/SmartCARD/releases/tag/v1.1.0">Version 1.1.0</a> &nbsp;·&nbsp; 92.3 MB &nbsp;·&nbsp;
+  <a href="https://github.com/Aathi123-123/SmartCARD/releases/tag/v1.1.1">Version 1.1.1</a> &nbsp;·&nbsp; Android APK &nbsp;·&nbsp;
   <a href="#your-first-scan">First scan</a> &nbsp;·&nbsp;
   <a href="#privacy-and-control">Privacy</a> &nbsp;·&nbsp;
   <a href="#for-developers">Developers</a>
@@ -29,8 +29,8 @@
 
 ## Install on Android
 
-1. On a phone running **Android 7.0 or later**, [download SmartCard-1.1.0.apk](https://github.com/Aathi123-123/SmartCARD/releases/download/v1.1.0/SmartCard-1.1.0.apk).
-2. Open the APK from **Downloads**. If Android asks for permission to install from this source, check that the file came from the [official release](https://github.com/Aathi123-123/SmartCARD/releases/tag/v1.1.0) before allowing it.
+1. On a phone running **Android 7.0 or later**, [download SmartCard-1.1.1.apk](https://github.com/Aathi123-123/SmartCARD/releases/download/v1.1.1/SmartCard-1.1.1.apk).
+2. Open the APK from **Downloads**. If Android asks for permission to install from this source, check that the file came from the [official release](https://github.com/Aathi123-123/SmartCARD/releases/tag/v1.1.1) before allowing it.
 3. Tap **Install**, then **Open**. You can turn off installation permission for that source afterward.
 
 <details>
@@ -70,6 +70,11 @@ Look for **Mohammed Ali** and **محمد علي** in the recognized text. The co
 
 SmartCard AI uses **Kotlin**, **Jetpack Compose**, **CameraX** and **Room**. Google ML Kit and Tesseract provide on-device optical character recognition (OCR).
 
+**How SmartCard finds the company**
+
+The [on-device model](app/src/main/java/com/smartcard/ai/ocr/CompanyModel.kt) weighs text size, alignment with job titles, business terms and matches with the email or website domain. The company can appear in the header, beside the contact or in the footer. On bilingual Arabic and English cards, the reader separates parallel translations and uses the second language to fill gaps. When two readings disagree, you may see a second company suggestion during review.
+
+The [training script](tools/TrainCompanyModel.kt) uses fictional cards. Its validation score measures how often the model ranks the correct company first when given candidate lines and layout features. Camera focus, lighting and OCR errors can still affect a scan. Check the suggested fields before saving.
 <details>
 <summary><strong>Build, test and package the app</strong></summary>
 

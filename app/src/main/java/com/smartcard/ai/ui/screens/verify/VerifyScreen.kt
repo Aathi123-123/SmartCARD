@@ -228,6 +228,13 @@ fun VerifyScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            val alternative = viewModel.alternateCompany
+            if (alternative.isNotBlank() && !alternative.equals(currentCard.company, true)) {
+                TextButton(onClick = {
+                    viewModel.updateCardField { it.copy(company = alternative) }
+                }) { Text("Use “$alternative” as company") }
+            }
+
             OutlinedTextField(
                 value = currentCard.designation,
                 onValueChange = { val value = it; viewModel.updateCardField { c -> c.copy(designation = value) } },

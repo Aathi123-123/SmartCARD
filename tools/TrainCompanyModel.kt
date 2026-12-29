@@ -22,7 +22,8 @@ private fun cards(seed: Int, count: Int, companies: List<String>, names: List<St
             3 -> x - 300 to y + 105
             else -> x + 300 to y + 105
         }
-        val roles = if (chance(75)) listOf(CardLine("Director", x, y + 110, 110, 18)) else emptyList()
+        val roleFirst = chance(27)
+        val roles = if (chance(78)) listOf(CardLine("Director", x, y + if (roleFirst) 80 else 118, 110, 18)) else emptyList()
         fun example(text: String, xPos: Int, yPos: Int, height: Int, label: Double): Sample {
             val line = CardLine(text, xPos, yPos, 230, height)
             val features = CompanyModel.features(line, 20, roles,
@@ -31,19 +32,22 @@ private fun cards(seed: Int, count: Int, companies: List<String>, names: List<St
             return Sample(features, label)
         }
         listOf(
-            example(if (chance(60)) company.uppercase() else company, bx, by, random.nextInt(19, 47), 1.0),
-            example(if (chance(24)) personal.uppercase() else personal, x, y + 80, random.nextInt(18, 33), 0.0),
+            example(if (chance(60)) company.uppercase() else company, bx, by, random.nextInt(18, 49), 1.0),
+            example(if (chance(24)) personal.uppercase() else personal, x, y + if (roleFirst) 105 else 80,
+                if (chance(12)) random.nextInt(34, 46) else random.nextInt(18, 33), 0.0),
             example(listOf("Built for you", "QUALITY FIRST", "Design and print", "Your trusted partner",
-                "Marketing", "Customer Support").random(random), x, y + 210, random.nextInt(12, 24), 0.0)
+                "Marketing", "Customer Support", "خدمة العملاء").random(random), if (chance(20)) x+300 else x,
+                y + 210, random.nextInt(12, 24), 0.0)
         )
     }
 }
 
 fun main() {
-    val train = cards(871, 2400, listOf("Bright Arc", "Orion", "North Wind Media", "Harbor & Finch", "Cobalt"),
-        listOf("Mary King", "Dev Patel", "S Ali", "Jean Paul Lee", "Anita"))
-    val validation = cards(735, 600, listOf("Red Maple", "Vista", "Pine Tree Digital", "Gold Coast"),
-        listOf("Jose Silva", "Aisha Khan", "Lena", "Kai Ming Tan"))
+    val train = cards(871, 6000, listOf("Bright Arc", "Orion", "North Wind Media", "Harbor & Finch", "Cobalt",
+        "دار النخيل", "الأفق", "شرق الخليج"),
+        listOf("Mary King", "Dev Patel", "S Ali", "Jean Paul Lee", "Anita", "سارة عمر", "حسن خالد"))
+    val validation = cards(735, 1200, listOf("Red Maple", "Vista", "Pine Tree Digital", "Gold Coast", "نبع الحياة"),
+        listOf("Jose Silva", "Aisha Khan", "Lena", "Kai Ming Tan", "نورا سالم"))
     val samples = train.flatten()
     val weights = DoubleArray(samples.first().features.size)
     repeat(400) {

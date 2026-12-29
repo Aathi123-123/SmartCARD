@@ -18,7 +18,8 @@ data class OcrProcessResult(
     val classification: ClassificationResult,
     val processedImage: ImageAnalysisResult,
     val backImage: ImageAnalysisResult? = null,
-    val capturePlace: String = ""
+    val capturePlace: String = "",
+    val alternateCompany: String = ""
 )
 
 class OcrEngine(private val context: Context) {
@@ -37,14 +38,17 @@ class OcrEngine(private val context: Context) {
         val text = listOfNotNull(first.text, second?.text).filter { it.isNotBlank() }.joinToString("\n\n")
         val fields = if (second == null) first.fields else combineSides(first.fields, second.fields)
         OcrProcessResult(text, fields, cardClassifier.classify(text, fields),
-            imageProcessor.analyze(front), back?.let(imageProcessor::analyze))
+            imageProcessor.analyze(front), back?.let(imageProcessor::analyze),
+            alternateCompany = if (first.fields.company.isBlank()) second?.alternateCompany.orEmpty()
+                else first.alternateCompany)
     }
 
     private suspend fun readSide(bitmap: Bitmap, language: CardLanguage): CardReading {
         var best = readOrientations(bitmap.height > bitmap.width) { angle ->
             recognizeWithMlKit(bitmap, angle)
         }
-        if (best.needsRetry) {
+        if (language == CardLanguage.ENGLISH && best.orientationClear && !best.needsRetry) return best
+        if (best.needsRetry && !best.orientationClear) {
             val enhanced = imageProcessor.enhanceForOcr(bitmap)
             best = best.betterOf(recognizeWithMlKit(enhanced, best.rotation, enhanced = true))
         }

@@ -51,7 +51,7 @@ internal class LanguageReader(private val context: Context) {
 
     // Only split a pair of columns when there is a clear gutter and both
     // language models recover most of the letters found in the full image.
-    private suspend fun readColumns(input: Bitmap, text: String, rotation: Int): CardReading? {
+    private suspend fun readColumns(input: Bitmap, text: String, rotation: Int, arabicLeft: Boolean?): CardReading? {
         val w = input.width
         val h = input.height
         if (w < 400 || h < 150) return null
@@ -83,47 +83,75 @@ internal class LanguageReader(private val context: Context) {
         }
         val left = Bitmap.createBitmap(input,0,0,split,h)
         val right = Bitmap.createBitmap(input,split,0,w-split,h)
-        val arabicFirst = text.firstOrNull(Char::isLetter)?.let { it in '\u0600'..'\u06ff' } == true
-        val ar = read(if (arabicFirst) left else right, CardLanguage.ARABIC,0)
-        if (ar.confidence < .6f || ar.text.count { it in '\u0600'..'\u06ff' } <
-            text.count { it in '\u0600'..'\u06ff' } * .9f) return null
-        val en = read(if (arabicFirst) right else left, CardLanguage.ENGLISH,0)
-        if (en.confidence < .6f || en.text.count(Char::isLetter) <
-            text.count { it in 'A'..'Z' || it in 'a'..'z' } * .9f) return null
-        val arabicText = ar.text.lineSequence().map { it.trim() }
-            .filter { it.any(Char::isLetter) || it.count(Char::isDigit) >= 3 }
-            .joinToString("\n")
-        val fields = combineSides(en.fields, extractor.extract(arabicText))
         val original = extractor.extract(text)
-        if (original.email.isNotBlank() && fields.email.isBlank() ||
-            original.phone.isNotBlank() && fields.phone.isBlank()) return null
-        return CardReading(en.text + "\n" + arabicText, fields, rotation, (en.confidence+ar.confidence)/2)
+        // Logical reading order can differ from physical column order on RTL cards.
+        val first = arabicLeft ?: (text.firstOrNull(Char::isLetter)?.let { it in '\u0600'..'\u06ff' } == true)
+        for (arLeft in listOf(first, !first)) {
+            val ar = read(if (arLeft) left else right, CardLanguage.ARABIC,0)
+            if (ar.confidence < .6f || ar.text.count { it in '\u0600'..'\u06ff' && it.isLetter() } <
+                text.count { it in '\u0600'..'\u06ff' && it.isLetter() } * .9f) continue
+            val en = read(if (arLeft) right else left, CardLanguage.ENGLISH,0)
+            if (en.confidence < .6f || en.text.count(Char::isLetter) <
+                text.count { it in 'A'..'Z' || it in 'a'..'z' } * .9f) continue
+            val fields = combineSides(en.fields, ar.fields)
+            if (original.email.isNotBlank() && fields.email.isBlank() ||
+                original.phone.isNotBlank() && fields.phone.isBlank()) continue
+            return CardReading(en.text + "\n" + ar.text, fields, rotation, (en.confidence+ar.confidence)/2)
+        }
+        return null
+    }
+
+    private val directionMarks = Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069]")
+
+    // Copy geometry while the native result iterator still owns the recognition data.
+    private fun layout(api: TessBaseAPI, level: Int): List<CardLine> {
+        val it = api.resultIterator ?: return emptyList()
+        try {
+            val boxes = mutableListOf<CardLine>()
+            it.begin()
+            do {
+                val text = it.getUTF8Text(level).orEmpty().replace(directionMarks,"").trim()
+                if (text.isBlank()) continue
+                val rect = it.getBoundingRect(level)
+                if (!rect.isEmpty) boxes.add(CardLine(text,rect.left,rect.top,rect.width(),rect.height()))
+            } while (it.next(level))
+            return boxes
+        } finally { it.delete() }
     }
 
     suspend fun read(bitmap: Bitmap, language: CardLanguage, rotation: Int): CardReading {
         val root = withContext(Dispatchers.IO) { prepare(language) }
+        val scale = minOf(1f, 1600f / maxOf(bitmap.width, bitmap.height))
+        val matrix = Matrix().apply { setScale(scale,scale); postRotate(rotation.toFloat()) }
+        val input = Bitmap.createBitmap(bitmap,0,0,bitmap.width,bitmap.height,matrix,true)
         val api = TessBaseAPI()
+        val text: String
+        val score: Float
+        val lines: List<CardLine>
+        var arabicLeft: Boolean? = null
         try {
             check(api.init(root.absolutePath, language.code))
             api.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
-            val scale = minOf(1f, 1600f / maxOf(bitmap.width, bitmap.height))
-            val matrix = Matrix().apply { setScale(scale,scale); postRotate(rotation.toFloat()) }
-            val input = Bitmap.createBitmap(bitmap,0,0,bitmap.width,bitmap.height,matrix,true)
             api.setImage(if (input.config == Bitmap.Config.ARGB_8888) input else input.copy(Bitmap.Config.ARGB_8888,false))
-            val text = api.getUTF8Text().orEmpty().trim().replace(Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069]"), "")
-            val score = api.meanConfidence() / 100f
-            val arabicCount = text.count { it in '\u0600'..'\u06ff' }
-            if (language == CardLanguage.AUTO && arabicCount >= 5 && text.count { it in 'a'..'z' || it in 'A'..'Z' } >= 5) {
-                readColumns(if (rotation == 0) bitmap else input, text, rotation)?.let { return it }
+            text = api.getUTF8Text().orEmpty().trim().replace(directionMarks,"")
+            score = api.meanConfidence() / 100f
+            lines = if (text.isEmpty()) emptyList() else layout(api,TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+            if (language == CardLanguage.AUTO && text.any { it in '\u0600'..'\u06ff' && it.isLetter() }) {
+                arabicLeft = arabicOnLeft(layout(api,TessBaseAPI.PageIteratorLevel.RIL_WORD),input.width)
             }
-            if (language == CardLanguage.ARABIC || text.count { it in '\u0600'..'\u06ff' } >= 3) {
-                val rows = readArabicLines(input, root.absolutePath, extractor, rotation)
-                if (rows != null && (rows.confidence >= score - .07f ||
-                    (rows.confidence >= .65f && rows.text.lines().size > text.lines().size && arabicCount > 0 && text.none { it in 'a'..'z' })) &&
-                    rows.text.count(Char::isLetter) >= text.count(Char::isLetter) * .9f) return rows
-            }
-            return CardReading(text, extractor.extract(text), rotation, score)
         } finally { api.recycle() }
+        val arabicCount = text.count { it in '\u0600'..'\u06ff' && it.isLetter() }
+        val mixed = arabicCount >= 5 && text.count { it in 'a'..'z' || it in 'A'..'Z' } >= 5
+        if (language == CardLanguage.AUTO && mixed) {
+            readColumns(if (rotation == 0) bitmap else input, text, rotation, arabicLeft)?.let { return it }
+        }
+        if (!mixed && (language == CardLanguage.ARABIC || arabicCount >= 3)) {
+            val rows = readArabicLines(input, root.absolutePath, extractor, rotation)
+            if (rows != null && (rows.confidence >= score - .07f ||
+                (rows.confidence >= .65f && rows.text.lines().size > text.lines().size && arabicCount > 0 && text.none { it in 'a'..'z' })) &&
+                rows.text.count(Char::isLetter) >= text.count(Char::isLetter) * .9f) return rows
+        }
+        return CardReading(text, extractor.extract(text,lines), rotation, score)
     }
 }
 
@@ -139,17 +167,19 @@ internal fun multilingualResult(latin: CardReading, other: CardReading, language
         else -> false
     }
     if (!useOther) {
+        val selected = reconcileCompany(latin, other)
         if (language == CardLanguage.AUTO && latin.fields.email.isBlank() &&
             other.fields.email.isNotBlank() && other.confidence >= .65f) {
-            return latin.copy(fields = latin.fields.copy(email = other.fields.email),
+            return selected.copy(fields = selected.fields.copy(email = other.fields.email),
                 text = latin.text + "\n" + other.fields.email)
         }
-        return latin
+        return selected
     }
     // Use structured contacts when a non-Latin language model misreads an email.
-    val fields = other.fields
+    val selected = reconcileCompany(other, latin)
+    val fields = selected.fields
     val extra = latin.fields
-    return other.copy(fields = fields.copy(
+    return selected.copy(fields = fields.copy(
         phone = fields.phone.ifBlank { extra.phone },
         whatsapp = fields.whatsapp.ifBlank { extra.whatsapp },
         website = fields.website.ifBlank { extra.website },
